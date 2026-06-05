@@ -1,0 +1,292 @@
+'''1'''
+import networkx as nx
+import matplotlib.pyplot as plt
+
+G = nx.Graph()
+G.add_node("first")
+graphs = ["second", "third", "fourth","fifth"]
+for graph in graphs:
+    G.add_node(graph)
+    G.add_edge("first", "second")
+    G.add_edge("second", "third")
+    G.add_edge("third", "fourth")
+    G.add_edge("fourth", "fifth")
+    G.add_edge("fifth", "first")
+
+nx.draw(G, with_labels=True, node_color="skyblue", node_size=3000, font_size=12, font_weight="bold")
+plt.show()
+
+G2=nx.Graph()
+G2.add_node("central")
+graphs = ["first","second", "third"]
+
+for graph in graphs:
+    G2.add_node(graph)
+    G2.add_edge("central","first")
+    G2.add_edge("central","second")
+    G2.add_edge("central","third")
+
+nx.draw(G2, with_labels=True, node_color="skyblue", node_size=3000, font_size=12, font_weight="bold")
+plt.show()
+'''2'''
+import asyncio
+import random
+import time
+import networkx as nx
+import matplotlib.pyplot as plt
+
+class Node:
+    def __init__(self,name):
+        self.name=name
+        self.connections=[]
+
+    def connect(self, node):
+        self.connections.append(node)
+        node.connections.append(self)
+
+class Packet:
+    def __init__(self, src, dest, size, protocol):
+        self.src = src
+        self.dest = dest
+        self.size = size
+        self.protocol = protocol
+        self.visited = []
+
+class TCPProtocol:
+    name = "TCP"
+
+    @staticmethod
+    async def transmit(src, dest, network):
+        packet = Packet(src, dest, random.randint(200, 500), "TCP")
+        await src.send(packet, network)
+
+class UDPProtocol:
+    name = "UDP"
+
+    @staticmethod
+    async def transmit(src, dest, network):
+        packet = Packet(src, dest, random.randint(50, 200), "UDP")
+        await src.send(packet, network)
+
+class Network:
+    def __init__(self):
+        self.nodes = []
+        self.loss_rate = random.uniform(0.10, 0.15)
+        self.packets_sent = 0
+        self.packets_lost = 0
+        self.total_time = 0
+
+async def send(self, packet, network):
+    await asyncio.sleep(random.uniform(0.05, 0.3))
+
+    if random.random() < network.loss_rate:
+        network.packets_lost += 1
+        return
+
+    await self.forward(packet, network)
+
+Node.send = send
+
+async def forward(self, packet, network):
+    if self == packet.dest:
+        return
+
+    if self in packet.visited:
+        return
+
+    packet.visited.append(self)
+
+    for node in self.connections:
+        if node not in packet.visited:
+            await node.send(packet, network)
+
+Node.forward = forward
+
+async def simulate(self, protocol, packets=5):
+    for _ in range(packets):
+        src, dest = random.sample(self.nodes, 2)
+        start = time.time()
+        self.packets_sent += 1
+        await protocol.transmit(src, dest, self)
+        self.total_time += time.time() - start
+
+Network.simulate = simulate
+
+def analyze(self):
+    avg_time = self.total_time / self.packets_sent
+    loss = (self.packets_lost / self.packets_sent) * 100
+    bandwidth = (self.packets_sent - self.packets_lost) / self.total_time
+
+    print(f"Середній час передачі: {avg_time:.4f} с")
+    print(f"Втрати пакетів: {loss:.2f}%")
+    print(f"Пропускна здатність: {bandwidth:.2f} пак/с")
+
+Network.analyze = analyze
+
+def visualize(self):
+    G = nx.Graph()
+    for node in self.nodes:
+        for conn in node.connections:
+            G.add_edge(node.name, conn.name)
+
+    nx.draw(G, with_labels=True, node_color="lightblue",
+            node_size=2500, font_size=10)
+    plt.title("Зіркова топологія")
+    plt.show()
+
+Network.visualize = visualize
+
+async def main():
+    network = Network()
+
+    router = Node("Router")
+    pcs = [Node(f"PC{i}") for i in range(1, 5)]
+    network.nodes = [router] + pcs
+
+    for pc in pcs:
+        router.connect(pc)
+
+    await network.simulate(TCPProtocol)
+    network.analyze()
+    network.visualize()
+
+asyncio.run(main())
+'''3'''
+import asyncio
+import random
+import time
+import networkx as nx
+import matplotlib.pyplot as plt
+
+class Node:
+    def __init__(self, name):
+        self.name = name
+        self.connections = []
+
+    def connect(self, node):
+        if node not in self.connections:
+            self.connections.append(node)
+        if self not in node.connections:
+            node.connections.append(self)
+
+class Packet:
+    def __init__(self, src, dest, size, protocol):
+        self.src = src
+        self.dest = dest
+        self.size = size
+        self.protocol = protocol
+        self.visited = []
+
+class TCPProtocol:
+    name = "TCP"
+
+    @staticmethod
+    async def transmit(src, dest, network):
+        packet = Packet(src, dest, random.randint(200, 500), "TCP")
+        await src.send(packet, network)
+
+class UDPProtocol:
+    name = "UDP"
+
+    @staticmethod
+    async def transmit(src, dest, network):
+        packet = Packet(src, dest, random.randint(50, 200), "UDP")
+        await src.send(packet, network)
+
+class Network:
+    def __init__(self):
+        self.nodes = []
+        self.loss_rate = random.uniform(0.10, 0.15)
+        self.packets_sent = 0
+        self.packets_lost = 0
+        self.total_time = 0
+
+async def send(self, packet, network):
+    await asyncio.sleep(random.uniform(0.05, 0.3))
+
+    if random.random() < network.loss_rate:
+        network.packets_lost += 1
+        return
+
+    await self.forward(packet, network)
+
+Node.send = send
+
+async def forward(self, packet, network):
+    if self == packet.dest:
+        return
+
+    if self in packet.visited:
+        return
+
+    packet.visited.append(self)
+
+    for node in self.connections:
+        if node not in packet.visited:
+            await node.send(packet, network)
+
+Node.forward = forward
+
+async def simulate(self, protocol, packets=5):
+    for _ in range(packets):
+        src, dest = random.sample(self.nodes, 2)
+        start = time.time()
+        self.packets_sent += 1
+        await protocol.transmit(src, dest, self)
+        self.total_time += time.time() - start
+
+Network.simulate = simulate
+
+def analyze(self):
+    avg_time = self.total_time / self.packets_sent if self.packets_sent else 0
+    loss = (self.packets_lost / self.packets_sent) * 100 if self.packets_sent else 0
+    bandwidth = (self.packets_sent - self.packets_lost) / self.total_time if self.total_time else 0
+
+    print(f"Середній час передачі: {avg_time:.4f} с")
+    print(f"Втрати пакетів: {loss:.2f}%")
+    print(f"Пропускна здатність: {bandwidth:.2f} пак/с")
+
+Network.analyze = analyze
+
+def visualize(self):
+    G = nx.Graph()
+    for node in self.nodes:
+        for conn in node.connections:
+            G.add_edge(node.name, conn.name)
+
+    nx.draw(G, with_labels=True, node_color="lightblue",
+            node_size=2500, font_size=10)
+    plt.title("Зіркова топологія")
+    plt.show()
+
+Network.visualize = visualize
+
+async def event_generator():
+    event_id = 0
+    while True:
+        await asyncio.sleep(5)
+        yield f"Подія {event_id}"
+        event_id += 1
+
+async def handle_events():
+    async for event in event_generator():
+        print(event)
+
+async def main():
+    network = Network()
+
+    router = Node("Router")  # FIX
+    pcs = [Node(f"PC{i}") for i in range(1, 5)]
+    network.nodes = [router] + pcs
+
+    for pc in pcs:
+        router.connect(pc)
+
+    event_task = asyncio.create_task(handle_events())
+
+    await network.simulate(TCPProtocol)
+    network.analyze()
+    network.visualize()
+
+# запуск
+asyncio.run(main())
