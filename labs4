@@ -1,0 +1,75 @@
+import sqlite3
+import pandas as pd
+
+conn = sqlite3.connect('my_database.db')
+cursor = conn.cursor()
+
+df = pd.read_csv(r'C:\Users\vovan\OneDrive\Рабочий стол\politech\2 курс 2 семестр\OOP\JobOpportunities.csv')
+
+df["New Count"] = df["Salary Range"].str.extract(r'£(\d+,?\d*)')
+df["New Count"] = df["New Count"].str.replace(',', '').astype(int)
+
+df.to_sql('jobs', conn, if_exists='replace', index=False)
+
+df["Upper Count"] = df["Salary Range"].str.extract(r'- £(\d+,?\d*)')
+df["Upper Count"] = df["Upper Count"].str.replace(',', '').astype(float)
+
+df.to_sql('jobs', conn, if_exists='replace', index=False)
+
+query = " SELECT * FROM jobs LIMIT 10;"
+result = pd.read_sql(query, conn)
+print(result)
+
+query1='SELECT * FROM jobs WHERE "Required Skills" LIKE "%SQL%"'
+result1 = pd.read_sql(query1, conn)
+print(result1)
+
+query2='SELECT DISTINCT "Location" FROM jobs'
+result2 = pd.read_sql(query2, conn)
+print(result2)
+query3='SELECT DISTINCT "Company" FROM jobs'
+result3 = pd.read_sql(query3, conn)
+print(result3)
+
+query4='SELECT "Experience Level", AVG("New Count"), COUNT("Job Title") FROM jobs GROUP BY "Experience Level"'
+result4 = pd.read_sql(query4, conn)
+print(result4)
+
+query5='SELECT MIN("New Count"), MAX("New Count") FROM jobs'
+result5 = pd.read_sql(query5, conn)
+print(result5)
+
+query6='SELECT "Industry", COUNT("Job Title") FROM jobs WHERE "New Count" > 50000 GROUP BY "Industry"'
+result6 = pd.read_sql(query6, conn)
+print(result6)
+
+query7='SELECT "Industry", AVG("New Count") FROM jobs GROUP BY "Industry"'
+result7 = pd.read_sql(query7, conn)
+print(result7)
+
+query8='SELECT "Location", "Experience Level", COUNT("Job Title") FROM jobs GROUP BY "Location", "Experience Level"'
+result8 = pd.read_sql(query8, conn)
+print(result8)
+
+query9='SELECT "Industry", "Job Type", COUNT("Job Title") FROM jobs GROUP BY "Industry", "Job Type"'
+result9 = pd.read_sql(query9, conn)
+print(result9)
+
+query10='SELECT "Location", "Experience Level", AVG("New Count") FROM jobs GROUP BY "Location", "Experience Level"'
+result10 = pd.read_sql(query10, conn)
+print(result10)
+
+query11='SELECT "Job Title", "Salary Range", "Upper Count" FROM jobs ORDER BY "Upper Count" DESC LIMIT 5'
+result11 = pd.read_sql(query11, conn)
+print(result11)
+
+skills_count = df['Required Skills'].str.split(', ').explode().value_counts()
+print("\nКількість вакансій за навичками:")
+print(skills_count)
+
+query12='SELECT "Company", COUNT("Job Title") FROM jobs WHERE "Date Posted" LIKE "%2023" GROUP BY "Company" ORDER BY COUNT("Job Title") DESC'
+result12 = pd.read_sql(query12, conn)
+print("\nАктивність компаній у 2023 році:")
+print(result12)
+
+conn.close()
