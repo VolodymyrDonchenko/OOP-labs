@@ -1,0 +1,99 @@
+'''1'''
+import pandas as pd
+df=pd.read_csv(r'C:\Users\vovan\OneDrive\Рабочий стол\politech\2 курс 2 семестр\OOP\JobOpportunities.csv')
+
+rows,columns=df.shape
+
+memory_bytes = df.memory_usage(deep=True).sum()
+memory_megabytes = memory_bytes / (1024 ** 2)
+
+filtered_data=df[(df['Industry']=='DevOps') & (df['Experience Level']=='Mid-Level') & (df['Location']=='London')]
+
+df["New Count"] = df["Salary Range"].str.extract(r'£(\d+,?\d*)')
+df["New Count"] = df["New Count"].str.replace(',', '').astype(int)
+df.sort_values(by='Salary Range', ascending=False)
+
+df.info()
+df.isnull().sum()
+
+print(df.head(5))
+print(df.tail(5))
+print(f"кількість рядків:{rows}, кількість стовпців;{columns}")
+print(f'Набір даних займає {memory_megabytes:.2f} MB пам\'яті')
+print(filtered_data)
+'''2'''
+import pandas as pd
+df=pd.read_csv(r'C:\Users\vovan\OneDrive\Рабочий стол\politech\2 курс 2 семестр\OOP\JobOpportunities.csv')
+
+df['min_salary'] = df['Salary Range'].str.extract(r'£([\d,]+)').replace(',', '', regex=True).astype(float)
+
+industry_stats = df.groupby('Industry')['min_salary'].agg(
+    vacancies_count='count',
+    avg_min_salary='mean'
+)
+industry_stats.columns = ['Кількість вакансій', 'Середня мін. зарплата']
+
+top_industry = industry_stats['Середня мін. зарплата'].idxmax()
+max_salary = industry_stats['Середня мін. зарплата'].max()
+print("Статистика по галузях:")
+print(industry_stats)
+print("-" * 30)
+print(f"Галузь з найвищою середньою зарплатою: {top_industry} ({max_salary:.2f} )")
+
+
+
+df['max_salary'] = df['Salary Range'].str.extract(r'- £([\d,]+)').replace(',', '', regex=True).astype(float)
+
+df['max_salary'] = df['max_salary'].fillna(df['min_salary'])
+
+def get_salary_category(salary):
+    if salary <= 40000:
+        return 'Low'
+    elif 40000 < salary <= 70000:
+        return 'Medium'
+    else:
+        return 'High'
+
+df['Salary Category'] = df['max_salary'].apply(get_salary_category)
+
+print("Порівняння значень:")
+print(df[['Salary Range', 'max_salary', 'Salary Category']].head(10))
+
+print("\nРозподіл за категоріями:")
+print(df['Salary Category'].value_counts())
+
+
+df['Date Posted'] = pd.to_datetime(df['Date Posted'])
+
+df['Year'] = df['Date Posted'].dt.year
+yearly_stats = df.groupby('Year').agg({'Job Title': 'count'})
+
+yearly_stats.columns = ['Кількість вакансій']
+
+active_years = yearly_stats.sort_values(by='Кількість вакансій', ascending=False)
+
+print("Аналіз вакансій по роках:")
+print(active_years)
+'''3'''
+import pandas as pd
+df=pd.read_csv(r'C:\Users\vovan\OneDrive\Рабочий стол\politech\2 курс 2 семестр\OOP\JobOpportunities.csv')
+
+df['max_salary'] = df['Salary Range'].str.extract(r'- £([\d,]+)').replace(',', '', regex=True).astype(float)
+
+df['max_salary'] = df['max_salary'].fillna(df['min_salary'])
+
+def get_salary_category(salary):
+    if salary <= 40000:
+        return 'Low'
+    elif 40000 < salary <= 70000:
+        return 'Medium'
+    else:
+        return 'High'
+
+df['Salary Category'] = df['max_salary'].apply(get_salary_category)
+
+print("Порівняння значень:")
+print(df[['Salary Range', 'max_salary', 'Salary Category']].head(10))
+
+print("\nРозподіл за категоріями:")
+print(df['Salary Category'].value_counts())
