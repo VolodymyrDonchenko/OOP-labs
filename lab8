@@ -1,0 +1,172 @@
+import requests
+import asyncio
+import json
+import websockets
+import paho.mqtt.client as mqtt
+
+class RestClient:
+    def __init__(self, base_url):
+        self.base_url = base_url.rstrip('/')
+
+    def _handle_response(self, response):
+        try:
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            print(f"[Помилка HTTP/Мережі]: {e}")
+            return None
+
+    def get(self, endpoint):
+        url = f"{self.base_url}/{endpoint.lstrip('/')}"
+        print(f"--> [REST] GET Запит до: {url}")
+        try:
+            response = requests.get(url, timeout=10)
+            return self._handle_response(response)
+        except Exception as e:
+            print(f"[Критична помилка GET]: {e}")
+            return None
+
+    def post(self, endpoint, data):
+        url = f"{self.base_url}/{endpoint.lstrip('/')}"
+        print(f"--> [REST] POST Запит до: {url}")
+        try:
+            response = requests.post(url, json=data, timeout=10)
+            return self._handle_response(response)
+        except Exception as e:
+            print(f"[Критична помилка POST]: {e}")
+            return None
+
+class WebSocketClient:
+    def __init__(self):
+        self.connection = None
+
+    async def connect(self, url):
+        try:
+            self.connection = await websockets.connect(url)
+            print(f"[WebSocket]: Успішно підключено до {url}")
+        except Exception as e:
+            print(f"[WebSocket Помилка підключення]: {e}")
+
+    async def send_message(self, message):
+        if self.connection:
+            try:
+                await self.connection.send(message)
+                print(f"[WebSocket Відправлено]: {message}")
+            except websockets.exceptions.ConnectionClosed:
+                print("[WebSocket Помилка]: З'єднання закрито сервером.")
+            except Exception as e:
+                print(f"[WebSocket Помилка відправки]: {e}")
+        else:
+            print("[WebSocket Помилка]: Відсутнє з'єднання.")
+
+    async def receive_message(self):
+        if self.connection:
+            try:
+                message = await self.connection.recv()
+                print(f"[WebSocket Отримано]: {message}")
+                return message
+            except websockets.exceptions.ConnectionClosed:
+                print("[WebSocket Помилка]: З'єднання закрито сервером.")
+            except Exception as e:
+                print(f"[WebSocket Помилка отримання]: {e}")
+        return None
+
+    async def close_connection(self):
+        if self.connection:
+            try:
+                await self.connection.close()
+                print("[WebSocket]: З'єднання закрито.")
+            except Exception as e:
+                print(f"[WebSocket Помилка закриття]: {e}")
+
+class MQTTClient:
+    def __init__(self, broker="broker.hivemq.com", port=1883):
+        self.broker = broker
+        self.port = port
+        self.client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+
+        self.client.on_connect = self._on_connect
+        self.client.on_disconnect = self._on_disconnect
+
+    def _on_connect(self, client, userdata, flags, reason_code, properties):
+        if reason_code == 0:
+            print(f"[MQTT]: Успішно підключено до брокера {self.broker}")
+        else:
+            print(f"[MQTT Помилка]: Не вдалося підключитися, код {reason_code}")
+
+    def _on_disconnect(self, client, userdata, disconnect_flags, reason_code, properties):
+        print("[MQTT]: Відключено від брокера")
+
+    def connect(self):
+        try:
+            self.client.connect(self.broker, self.port, keepalive=60)
+            self.client.loop_start()
+        except Exception as e:
+            print(f"[MQTT Помилка підключення]: {e}")
+
+    def publish(self, topic, message):
+        if isinstance(message, dict):
+            message = json.dumps(message)
+
+        result = self.client.publish(topic, message)
+        status = result[0]
+
+        if status == 0:
+            print(f"[MQTT]: Дані успішно опубліковано у топік '{topic}'")
+        else:
+            print(f"[MQTT Помилка]: Помилка публікації")
+
+    def disconnect(self):
+        self.client.loop_stop()
+        self.client.disconnect()
+
+async def run_integration():
+    print("\n" + "=" * 50)
+    print("  ЕТАП 1: Отримання даних через REST API")
+    print("=" * 50)
+    rest = RestClient("https://jsonplaceholder.typicode.com")
+    api_data = rest.get("posts/1")
+
+    if not api_data:
+        print("Помилка REST: Дані не отримано. Зупинка інтеграції.")
+        return
+
+    print("\n" + "=" * 50)
+    print("  ЕТАП 2: Передача даних через WebSocket")
+    print("=" * 50)
+    ws_url = "wss://ws.postman-echo.com/raw"
+    ws = WebSocketClient()
+
+    await ws.connect(ws_url)
+    await ws.send_message(json.dumps(api_data))
+    ws_response = await ws.receive_message()
+    await ws.close_connection()
+
+    if not ws_response:
+        print("Помилка WebSocket: Відповідь не отримано. Зупинка інтеграції.")
+        return
+
+    print("\n" + "=" * 50)
+    print("  ЕТАП 3: Публікація даних через MQTT")
+    print("=" * 50)
+    mqtt_topic = "university/oop/integration/student_data"
+
+    mqtt_client = MQTTClient("broker.hivemq.com", 1883)
+    mqtt_client.connect()
+
+    # Даємо брокеру секунду на встановлення з'єднання
+    await asyncio.sleep(1)
+
+    mqtt_client.publish(mqtt_topic, ws_response)
+
+    # Даємо час на відправку повідомлення
+    await asyncio.sleep(1)
+    mqtt_client.disconnect()
+
+    print("\n" + "=" * 50)
+    print("       ІНТЕГРАЦІЮ УСПІШНО ЗАВЕРШЕНО")
+    print("=" * 50 + "\n")
+
+
+if __name__ == "__main__":
+    asyncio.run(run_integration())
