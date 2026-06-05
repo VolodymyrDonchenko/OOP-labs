@@ -1,0 +1,65 @@
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+import re
+
+sns.set_theme(style="whitegrid")
+
+df = pd.read_csv(r'C:\Users\vovan\OneDrive\Рабочий стол\politech\2 курс 2 семестр\OOP\JobOpportunities.csv')
+
+# 1.3. Створення числової колонки Average Salary
+def calculate_average_salary(salary_str):
+    if pd.isna(salary_str):
+        return np.nan
+    # Видаляємо коми (наприклад, 50,000 -> 50000) і шукаємо всі числа
+    numbers = re.findall(r'\d+', str(salary_str).replace(',', ''))
+    if not numbers:
+        return np.nan
+    # Перетворюємо в числа і рахуємо середнє
+    numbers = [float(n) for n in numbers]
+    return sum(numbers) / len(numbers)
+
+df['Average Salary'] = df['Salary Range'].apply(calculate_average_salary)
+
+df['Date Posted'] = pd.to_datetime(df['Date Posted'], errors='coerce')
+df['Year'] = df['Date Posted'].dt.year
+
+plt.figure(figsize=(10, 6))
+sns.barplot(data=df, x='Experience Level', y='Average Salary', errorbar=None)
+plt.title('Залежність середньої зарплати від рівня досвіду')
+plt.xlabel('Рівень досвіду')
+plt.ylabel('Середня зарплата')
+plt.show()
+
+plt.figure(figsize=(12, 6))
+sns.boxplot(data=df, x='Industry', y='Average Salary')
+plt.title('Розподіл зарплат за галузями')
+plt.xlabel('Галузь')
+plt.ylabel('Середня зарплата')
+plt.xticks(rotation=45, ha='right')
+plt.tight_layout()
+plt.show()
+
+plt.figure(figsize=(10, 6))
+pivot_table = pd.crosstab(df['Experience Level'], df['Industry'])
+
+sns.heatmap(pivot_table, annot=True, fmt='d', cmap='Blues')
+plt.title('Кількість вакансій за рівнем досвіду та галуззю')
+plt.xlabel('Галузь')
+plt.ylabel('Рівень досвіду')
+plt.show()
+
+plt.figure(figsize=(10, 6))
+sns.scatterplot(data=df, x='Year', y='Average Salary', hue='Experience Level', alpha=0.7)
+plt.title('Залежність зарплати від року публікації вакансії')
+plt.xlabel('Рік')
+plt.ylabel('Середня зарплата')
+plt.show()
+
+cols_to_plot = ['Average Salary', 'Year', 'Experience Level']
+df_subset = df[cols_to_plot].dropna()
+
+sns.pairplot(df_subset, hue='Experience Level', height=3)
+plt.suptitle('Парні графіки для зарплати, року та досвіду', y=0.98)
+plt.show()
