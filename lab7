@@ -1,0 +1,87 @@
+import asyncio
+import websockets
+
+class WebSocketClient:
+    def __init__(self):
+        self.connection = None
+
+    async def connect(self, url):
+
+        try:
+            # Встановлюємо з'єднання та зберігаємо об'єкт у self.connection
+            self.connection = await websockets.connect(url)
+            print(f"[Успіх]: Підключено до {url}")
+        except websockets.exceptions.InvalidURI:
+            print(f"[Помилка]: Неправильний формат URL - {url}")
+        except Exception as e:
+            print(f"[Помилка підключення]: {e}")
+
+    async def send_message(self, message):
+
+        if self.connection:
+            try:
+                await self.connection.send(message)
+                print(f"[Відправлено]: {message}")
+            except websockets.exceptions.ConnectionClosed:
+                print("[Помилка]: З'єднання закрито. Неможливо відправити повідомлення.")
+            except Exception as e:
+                print(f"[Помилка відправки]: {e}")
+        else:
+            print("[Помилка]: Неможливо відправити повідомлення. З'єднання відсутнє.")
+
+    async def receive_message(self):
+
+        if self.connection:
+            try:
+                message = await self.connection.recv()
+                print(f"[Отримано від сервера]: {message}")
+                return message
+            except websockets.exceptions.ConnectionClosed as e:
+                print(f"[З'єднання закрито сервером]: {e}")
+            except Exception as e:
+                print(f"[Помилка отримання]: {e}")
+        else:
+            print("[Помилка]: Неможливо отримати повідомлення. З'єднання відсутнє.")
+        return None
+
+    async def close_connection(self):
+
+        if self.connection:
+            try:
+                await self.connection.close()
+                print("[Успіх]: З'єднання закрито.")
+            except Exception as e:
+                print(f"[Помилка при закритті]: {e}")
+
+async def main():
+    # URL тестового echo-сервера
+    ws_url = "wss://ws.postman-echo.com/raw"
+
+    # Створюємо екземпляр клієнта
+    client = WebSocketClient()
+
+    # 1. Підключаємося до сервера
+    await client.connect(ws_url)
+
+    # 2. Надсилаємо та отримуємо кілька повідомлень
+    messages_to_send = ["Привіт, сервере!", "Це тестове повідомлення з Python.", "Перевірка асинхронності."]
+
+    for msg in messages_to_send:
+        await client.send_message(msg)
+        # Очікуємо відповідь від сервера
+        await client.receive_message()
+        # Робимо невелику паузу між повідомленнями для наочності
+        await asyncio.sleep(1)
+
+    # 3. Демонстрація обробки помилок (спроба підключення до неіснуючого сервера)
+    print("\n--- Тестування помилки підключення ---")
+    bad_client = WebSocketClient()
+    await bad_client.connect("wss://this-server-does-not-exist.com")
+
+    # 4. Закриваємо з'єднання успішного клієнта
+    print("\n--- Завершення роботи ---")
+    await client.close_connection()
+
+if __name__ == "__main__":
+    # Запуск асинхронного циклу подій
+    asyncio.run(main())
