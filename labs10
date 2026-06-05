@@ -1,0 +1,198 @@
+'''1'''
+import unittest
+from unittest.mock import Mock
+from parameterized import parameterized
+
+# ЗАВДАННЯ 1: Тестування виконання арифметичних операцій
+class MathTool:
+    def add(self, a, b):
+        return a + b
+
+    def subtract(self, a, b):
+        return a - b
+
+    def multiply(self, a, b):
+        return a * b
+
+    def divide(self, a, b):
+        if b == 0:
+            raise ValueError("Помилка: ділення на нуль!")
+        return a / b
+
+class TestMathTool(unittest.TestCase):
+    def setUp(self):
+        self.math_tool = MathTool()
+
+    def test_add(self):
+        self.assertEqual(self.math_tool.add(5, 3), 8)
+
+    def test_subtract(self):
+        self.assertEqual(self.math_tool.subtract(10, 4), 6)
+
+    def test_multiply(self):
+        self.assertEqual(self.math_tool.multiply(3, 4), 12)
+
+    def test_divide_success(self):
+        self.assertEqual(self.math_tool.divide(10, 2), 5.0)
+
+    def test_divide_by_zero(self):
+        with self.assertRaises(ValueError) as context:
+            self.math_tool.divide(10, 0)
+        self.assertEqual(str(context.exception), "Помилка: ділення на нуль!")
+
+# ЗАВДАННЯ 2: Тестування класу LibraryItem
+
+class LibraryItem:
+    def __init__(self, title, author, year):
+        self.title = title
+        self.author = author
+        self.year = year
+
+    def details(self):
+        return f"Книга: '{self.title}', Автор: {self.author}, Рік видання: {self.year}"
+
+
+class TestLibraryItem(unittest.TestCase):
+    def test_details_formatting(self):
+        item1 = LibraryItem("Тіні забутих предків", "Михайло Коцюбинський", 1911)
+        expected_string1 = "Книга: 'Тіні забутих предків', Автор: Михайло Коцюбинський, Рік видання: 1911"
+        self.assertEqual(item1.details(), expected_string1)
+
+        item2 = LibraryItem("1984", "Джордж Оруелл", 1949)
+        expected_string2 = "Книга: '1984', Автор: Джордж Оруелл, Рік видання: 1949"
+        self.assertEqual(item2.details(), expected_string2)
+
+# ЗАВДАННЯ 3: Тестування взаємодії класів з використанням mock
+
+class NotificationService:
+    def send(self, user_id, message):
+        pass
+
+class UserManager:
+    def __init__(self, notification_service: NotificationService):
+        self.notification_service = notification_service
+
+    def notify_user(self, user_id, message):
+        self.notification_service.send(user_id, message)
+
+class TestUserManager(unittest.TestCase):
+    def test_notify_user_calls_send(self):
+        mock_service = Mock(spec=NotificationService)
+        user_manager = UserManager(mock_service)
+
+        user_id = 101
+        test_message = "Вітаємо з реєстрацією!"
+
+        user_manager.notify_user(user_id, test_message)
+        mock_service.send.assert_called_once_with(user_id, test_message)
+
+# ЗАВДАННЯ 4: Параметризовані тести для парності числа
+
+def check_even(number):
+    return number % 2 == 0
+
+class TestCheckEven(unittest.TestCase):
+
+    @parameterized.expand([
+        ("positive_even", 4, True),
+        ("positive_odd", 7, False),
+        ("negative_even", -10, True),
+        ("negative_odd", -3, False),
+        ("zero", 0, True),
+    ])
+    def test_check_even(self, test_name, input_number, expected_result):
+        result = check_even(input_number)
+        self.assertEqual(result, expected_result, f"Помилка в тесті '{test_name}': вхідне число {input_number}")
+
+if __name__ == '__main__': unittest.main()
+'''2'''
+import unittest
+
+# 1. Реалізація класу LibraryItem
+class LibraryItem:
+    def __init__(self, title, author, year):
+        self.title = title
+        self.author = author
+        self.year = year
+
+    def details(self):
+        return f"Книга: '{self.title}', Автор: {self.author}, Рік видання: {self.year}"
+
+# 2. Модульні тести для LibraryItem
+class TestLibraryItem(unittest.TestCase):
+    def test_details_formatting(self):
+        item1 = LibraryItem("Тіні забутих предків", "Михайло Коцюбинський", 1911)
+        expected_string1 = "Книга: 'Тіні забутих предків', Автор: Михайло Коцюбинський, Рік видання: 1911"
+        self.assertEqual(item1.details(), expected_string1)
+
+        item2 = LibraryItem("1984", "Джордж Оруелл", 1949)
+        expected_string2 = "Книга: '1984', Автор: Джордж Оруелл, Рік видання: 1949"
+        self.assertEqual(item2.details(), expected_string2)
+'''3'''
+import unittest
+from unittest.mock import Mock
+
+
+# 1. Реалізація класів
+class NotificationService:
+    def send(self, user_id, message):
+        # Імітація надсилання (наприклад, email або SMS)
+        pass
+
+
+class UserManager:
+    def __init__(self, notification_service: NotificationService):
+        self.notification_service = notification_service
+
+    def notify_user(self, user_id, message):
+        self.notification_service.send(user_id, message)
+
+
+# 2. Модульні тести з використанням мок-об'єктів
+class TestUserManager(unittest.TestCase):
+    def test_notify_user_calls_send(self):
+        # Створюємо мок-об'єкт для NotificationService
+        mock_service = Mock(spec=NotificationService)
+
+        # Передаємо мок-об'єкт у UserManager
+        user_manager = UserManager(mock_service)
+
+        user_id = 101
+        test_message = "Вітаємо з реєстрацією!"
+
+        # Викликаємо метод, який тестуємо
+        user_manager.notify_user(user_id, test_message)
+
+        # Перевіряємо, чи був викликаний метод send мок-об'єкта з правильними аргументами
+        mock_service.send.assert_called_once_with(user_id, test_message)
+'''4'''
+import unittest
+from parameterized import parameterized
+
+
+# 1. Функція для перевірки парності
+def check_even(number):
+    return number % 2 == 0
+
+
+# 2. Параметризовані тести
+class TestCheckEven(unittest.TestCase):
+
+    @parameterized.expand([
+        ("positive_even", 4, True),  # Позитивне парне
+        ("positive_odd", 7, False),  # Позитивне непарне
+        ("negative_even", -10, True),  # Від'ємне парне
+        ("negative_odd", -3, False),  # Від'ємне непарне
+        ("zero", 0, True),  # Нуль (вважається парним)
+    ])
+    def test_check_even(self, test_name, input_number, expected_result):
+        """
+        Тестує функцію check_even для різних типів вхідних даних.
+        """
+        result = check_even(input_number)
+        self.assertEqual(result, expected_result, f"Помилка в тесті '{test_name}': вхідне число {input_number}")
+
+
+# Блок для запуску всіх тестів (якщо ви об'єднаєте це в один файл)
+if __name__ == '__main__':
+    unittest.main()
