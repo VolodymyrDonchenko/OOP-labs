@@ -1,0 +1,79 @@
+import requests
+
+class RestClient:
+    def __init__(self, base_url):
+
+        self.base_url = base_url.rstrip('/')
+
+    def _handle_response(self, response):
+
+        try:
+            # Перевіряє, чи код відповіді знаходиться в діапазоні 200-299
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.HTTPError as errh:
+            print(f"[Помилка HTTP]: {errh}")
+        except requests.exceptions.ConnectionError as errc:
+            print(f"[Помилка з'єднання]: {errc}")
+        except requests.exceptions.Timeout as errt:
+            print(f"[Перевищено час очікування]: {errt}")
+        except requests.exceptions.RequestException as err:
+            print(f"[Невідома помилка запиту]: {err}")
+        except ValueError:
+            print("[Помилка парсингу]: Відповідь не є валідним JSON.")
+
+        return None
+
+    def get(self, endpoint):
+
+        url = f"{self.base_url}/{endpoint.lstrip('/')}"
+        print(f"\n--> GET Запит до: {url}")
+
+        try:
+            response = requests.get(url, timeout=10)
+            return self._handle_response(response)
+        except Exception as e:
+            print(f"[Критична помилка GET]: {e}")
+            return None
+
+    def post(self, endpoint, data):
+
+        url = f"{self.base_url}/{endpoint.lstrip('/')}"
+        print(f"\n--> POST Запит до: {url} | Дані: {data}")
+
+        try:
+            response = requests.post(url, json=data, timeout=10)
+            return self._handle_response(response)
+        except Exception as e:
+            print(f"[Критична помилка POST]: {e}")
+            return None
+
+if __name__ == "__main__":
+    # Ініціалізуємо клієнт за допомогою відкритого API JSONPlaceholder
+    client = RestClient("https://jsonplaceholder.typicode.com")
+
+    # --- ПРИКЛАД 1: Успішний GET-запит ---
+    # Отримуємо інформацію про публікацію з ID = 1
+    post_data = client.get("posts/1")
+    if post_data:
+        print("Результат GET:")
+        print(f"ID: {post_data.get('id')}")
+        print(f"Title: {post_data.get('title')}")
+
+    # --- ПРИКЛАД 2: Успішний POST-запит ---
+    # Створюємо нову публікацію
+    new_post = {
+        "title": "Студентська робота",
+        "body": "Реалізація RestClient на Python",
+        "userId": 101
+    }
+    created_data = client.post("posts", new_post)
+    if created_data:
+        print("Результат POST (Ресурс створено):")
+        print(created_data)
+
+    # --- ПРИКЛАД 3: Обробка помилок (404 Not Found) ---
+    # Робимо запит на неіснуючий ресурс
+    error_data = client.get("invalid_endpoint_123")
+    if not error_data:
+        print("Запит завершився з помилкою, дані не отримано (очікувана поведінка).")
